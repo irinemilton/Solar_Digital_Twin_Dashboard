@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Digital Twin for Solar Power Plant</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070707;--card:#121212;--ink:#fff;--mut:#b4b3ab;--line:#303030;--s1:#3987e5;--s2:#d95926;--good:#3ec43e;--warn:#fab219;--bad:#f06a6a;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{max-width:1050px;margin:auto;padding:16px;display:grid;gap:14px}
+h1{margin:0;font-size:22px}h2{margin:0 0 8px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.lab{color:var(--mut);font-size:13px}.val{font-size:26px;font-weight:600}
+button,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+button{cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+#badge{border:2px solid var(--warn);color:var(--warn);border-radius:8px;padding:3px 10px;font-weight:700;font-size:13px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
+svg{width:100%;height:auto;display:block}svg text{fill:var(--mut);font-size:12px}
+.key{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px}
+#alerts div{padding:4px 0}
+h1,h2,.val{font-family:Oswald,system-ui,sans-serif;letter-spacing:.02em}h3{margin:0;font-size:13px;color:var(--mut);font-weight:500}
+#intro{position:relative;min-height:100vh;min-height:100svh;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;background:#000;padding:170px 16px 60px}
+.photo{position:absolute;bottom:0;width:55%;height:55%;object-fit:cover;filter:grayscale(1) brightness(.55) contrast(1.2)}
+.photo.l{left:0;-webkit-mask-image:linear-gradient(35deg,#000 45%,transparent 72%);mask-image:linear-gradient(35deg,#000 45%,transparent 72%)}
+.photo.r{right:0;-webkit-mask-image:linear-gradient(-35deg,#000 45%,transparent 72%);mask-image:linear-gradient(-35deg,#000 45%,transparent 72%)}
+.deco{position:absolute;fill:none;stroke:#999;stroke-width:2;opacity:.75}
+.title{position:relative;font-family:Anton,Impact,sans-serif;line-height:1.05;text-transform:uppercase;margin:0;text-shadow:0 4px 24px #000}
+.title span{display:block;font-size:min(8.2vw,92px)}.title .big{font-size:min(19vw,210px)}
+.tag{position:relative;font-family:Oswald,sans-serif;letter-spacing:.28em;margin-top:18px;font-size:clamp(13px,2.2vw,28px)}
+.tag small{display:block;font-size:.6em;margin-top:8px}
+#enter{position:relative;margin-top:28px;background:#fff;color:#000;border:0;font:600 17px Oswald,sans-serif;letter-spacing:.12em;padding:12px 30px}
+.credit{position:absolute;bottom:4px;left:0;right:0;font-size:10px;color:#aaa;text-shadow:0 0 4px #000}.credit a{color:inherit}
+.sens{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.spark{height:44px;margin-top:6px}.sub{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+@media(max-width:700px){.deco.flow,.deco.graph{display:none}.photo{width:100%;height:30%}.photo.r{display:none}}
+button:hover{border-color:var(--ink)}button:focus-visible,input:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+#nav{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);justify-content:space-between}
+#status{font-weight:600}
+.card.alarm{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn)}.card.alarm h3::after{content:" ⚠ Check";color:var(--warn)}
+.scroll{overflow-x:auto}.view{min-width:0;grid-template-columns:minmax(0,1fr)}main{grid-template-columns:minmax(0,1fr)}#ip{max-width:100%}
+</style>
+</head>
+<body>
+<section id="intro">
+  <img onerror="this.remove()" class="photo l" alt="" src="https://commons.wikimedia.org/wiki/Special:FilePath/Solarpark_Anzing,_Panels.jpg?width=1280">
+  <img onerror="this.remove()" class="photo r" alt="" src="https://commons.wikimedia.org/wiki/Special:FilePath/Solar_Panels_at_Topaz_Solar_5_(8159036498).jpg?width=1280">
+  <svg class="deco flow" style="left:5%;top:3%;width:min(44vw,520px)" viewBox="0 0 520 100" aria-hidden="true">
+    <rect x="2" y="4" width="516" height="92" rx="18"/><path d="M45 25h70l-8 38H35zM52 44h56M68 25l-6 38M92 25l-4 38M75 63v17M58 80h36"/>
+    <path d="M160 50h35m-9-8 9 8-9 8"/><rect x="225" y="20" width="90" height="55" rx="6"/><path d="M270 30l17 9v18l-17 9-17-9V39zM253 39l17 9 17-9M270 48v18M270 75v12M250 87h40"/>
+    <path d="M345 50h35m-9-8 9 8-9 8"/><rect x="405" y="20" width="85" height="62" rx="6"/><path stroke-width="8" d="M420 72V60M436 72V52M452 72V42M470 72V30"/></svg>
+  <svg class="deco" style="right:4%;top:3%;width:clamp(50px,8vw,110px)" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="22"/><path d="M50 4v16M50 80v16M4 50h16M80 50h16M17 17l12 12M71 71l12 12M83 17 71 29M29 71 17 83"/></svg>
+  <svg class="deco graph" style="right:15%;top:5%;width:min(20vw,260px)" viewBox="0 0 260 110" aria-hidden="true"><rect x="2" y="2" width="256" height="106" rx="8"/><path d="M20 75l18-20 14 14 18-35 15 40 20-18 16 15 17-42 19 45 18-28 16 14 20-40 17 8 14-15"/></svg>
+  <h1 class="title"><span>Digital Twin For</span><span class="big">Solar</span><span>Power Plant</span></h1>
+  <div class="tag">MONITOR • SIMULATE • OPTIMIZE<small>SOLAR • SMART • SUSTAINABLE</small></div>
+  <div class="credit">Photos: <a href="https://commons.wikimedia.org/wiki/File:Solarpark_Anzing,_Panels.jpg">Michael Foertsch, CC BY-SA 4.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Solar_Panels_at_Topaz_Solar_5_(8159036498).jpg">Sarah Swenty/USFWS</a> (Wikimedia Commons, shown in grayscale)</div>
+</section>
+<main id="dash">
+<div class="row" style="justify-content:space-between">
+  <div><button id="home">↑ Top</button><h1>Digital Twin for Solar Power Plant</h1><div class="lab">Monitor · Simulate · Optimize</div></div>
+  <div id="badge" role="status">NOT CONNECTED</div>
+</div>
+<div class="card"><div class="row"><span class="lab">ESP32 address</span>
+  <input id="ip" placeholder="solar.local or 192.168.4.1" size="26" aria-label="ESP32 address">
+  <button id="connect">Connect</button></div></div>
+<nav id="nav" class="row" aria-label="Dashboard sections">
+  <div class="row" id="tabs">
+    <button data-v="overview" aria-pressed="true">Overview</button>
+    <button data-v="panelsview" aria-pressed="false">Panels</button>
+    <button data-v="sensorsview" aria-pressed="false">Sensors</button>
+  </div>
+  <div class="row"><span id="status" role="status"></span><button id="pause" aria-pressed="false">Pause</button></div>
+</nav>
+<section class="view" id="overview" style="display:grid;gap:14px">
+<div class="grid">
+  <div class="card"><div class="lab">Actual power</div><div class="val" id="pa">–</div></div>
+  <div class="card"><div class="lab">Twin expected power</div><div class="val" id="pe">–</div></div>
+  <div class="card"><div class="lab">Performance (actual ÷ expected)</div><div class="val" id="pr">–</div></div>
+</div>
+<div class="card"><h2>Alerts</h2><div id="alerts">–</div></div>
+<div class="card"><h2>Optimize: suggested actions</h2><div id="tips">–</div></div>
+<div class="card">
+  <h2>Power: real plant vs digital twin (W)</h2>
+  <div class="row lab"><span><i class="key" style="background:var(--s1)"></i>Actual</span><span><i class="key" style="background:var(--s2)"></i>Twin expected</span><span id="tip"></span></div>
+  <svg id="chart" viewBox="0 0 640 220" role="img" aria-label="Actual and expected power over time"></svg>
+</div>
+</section>
+<section class="view" id="panelsview" hidden>
+<div class="card scroll"><h2>Panels (3 voltage + 3 current sensors)</h2>
+  <table><thead><tr><th>Panel</th><th>Voltage (V)</th><th>Current (A)</th><th>Power (W)</th><th>Expected (W)</th><th>Status</th></tr></thead><tbody id="panels"></tbody></table>
+</div>
+</section>
+<section class="view" id="sensorsview" hidden>
+<h2>Sensor readings</h2>
+<div class="sens" id="sensors"></div>
+</section>
+<div class="row"><button id="csv">Download readings (CSV)</button></div>
+</main>
+<script>
+// Change these to match the real panels
+const RATED_W = 10;             // watts per panel
+const MOUNT_TILT = 20;          // normal tilt of the panels, degrees
+const TEMP_COEFF = 0.004;       // power lost per °C above 25
+const FULL_SUN_LUX = 100000;    // rough estimate, calibrate on site
+
+const $ = id => document.getElementById(id);
+const ok = x => typeof x === "number" && Number.isFinite(x);
+const f = (x,n,u="") => ok(x) ? x.toFixed(n)+u : "–";
+let ip="", hist=[], log=[], trend={}, paused=false, busy=false, gen=0, fails=0;
+
+// Accept a number or null (sensor not reading) for every field
+function valid(d){
+  const num = x => x===null || ok(x);
+  return d && [d.v,d.i].every(a=>Array.isArray(a)&&a.length===3&&a.every(num)) &&
+    ["panelTemp","airTemp","humidity","lux","tilt","vibration","ax","ay","az","gx","gy","gz","smoke"].every(k=>num(d[k])) &&
+    Array.isArray(d.problems) && d.problems.every(x=>typeof x==="string");
+}
+const esc = t => t.replace(/[&<>]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+
+async function step(){
+  if(!ip||paused||busy) return;
+  busy=true; const g=gen;
+  try{
+    const r=await fetch(`http://${ip}/data`,{signal:AbortSignal.timeout(4000),cache:"no-store"});
+    if(!r.ok) throw 0;
+    const d=await r.json(); if(!valid(d)) throw 0;
+    if(g===gen){fails=0; render(d);}
+  }catch(e){
+    // one missed request is normal on Wi-Fi, two in a row means offline
+    if(g===gen && ++fails>=2) blank("ESP32 OFFLINE","No valid data from the ESP32. Check its power and Wi-Fi.");
+  }finally{busy=false;}
+}
+
+function blank(badge,msg){
+  $("badge").textContent=badge;
+  $("status").textContent="⚠ "+(badge==="NOT CONNECTED"?"Not connected":"Offline");
+  $("status").style.color="var(--warn)";
+  ["pa","pe","pr"].forEach(id=>$(id).textContent="–");
+  $("panels").innerHTML=""; $("sensors").innerHTML='<div class="card">No readings yet.</div>';
+  $("alerts").textContent=msg; $("tips").textContent="–"; hist=[]; trend={}; draw();
+}
+
+function render(d){
+  $("badge").textContent="LIVE ESP32 DATA";
+  const canExp = ok(d.lux)&&ok(d.panelTemp);
+  const exp = canExp ? Math.max(0,RATED_W*(d.lux/FULL_SUN_LUX)*(1-TEMP_COEFF*(d.panelTemp-25))*.95) : null;
+  const p = d.v.map((v,n)=>ok(v)&&ok(d.i[n]) ? v*d.i[n] : null);
+  const low = x => canExp && exp>.5 && ok(x) && x<exp*.8;
+  const all = p.every(ok), pa = all ? p[0]+p[1]+p[2] : null, pe = canExp ? exp*3 : null;
+  const hot = ok(d.panelTemp)&&d.panelTemp>65;
+  const moved = (ok(d.vibration)&&d.vibration>.3) || (ok(d.tilt)&&Math.abs(d.tilt-MOUNT_TILT)>10);
+  const smoke = d.smoke===1;
+
+  $("pa").textContent=f(pa,1," W"); $("pe").textContent=f(pe,1," W");
+  $("pr").textContent=all&&canExp&&pe>1.5 ? Math.round(pa/pe*100)+"%" : "–";
+  $("panels").innerHTML=p.map((w,n)=>{
+    const st = !ok(w)?["--warn","⚠ No reading"]:low(w)?["--warn","⚠ Low"]:canExp?["--good","✓ OK"]:["--mut","–"];
+    return `<tr><td>Panel ${n+1}</td><td>${f(d.v[n],1)}</td><td>${f(d.i[n],2)}</td><td>${f(w,1)}</td><td>${f(exp,1)}</td><td style="color:var(${st[0]})">${st[1]}</td></tr>`;
+  }).join("");
+
+  const cards=[
+    ...d.v.map((x,n)=>["v"+n,`Voltage sensor ${n+1}`,x,f(x,2," V"),`Panel ${n+1}`,!ok(x)||low(p[n])]),
+    ...d.i.map((x,n)=>["i"+n,`Current sensor ${n+1}`,x,f(x,3," A"),`Panel ${n+1} · ${f(p[n],1," W")}`,!ok(x)||low(p[n])]),
+    ["pt","DS18B20 · panel temperature",d.panelTemp,f(d.panelTemp,1," °C"),hot?"⚠ Too hot":"",!ok(d.panelTemp)||hot],
+    ["at","DHT22 · air",d.airTemp,f(d.airTemp,1," °C"),`Humidity ${f(d.humidity,0," %")}`,!ok(d.airTemp)],
+    ["mpu","MPU6050 · tilt and motion",d.tilt,f(d.tilt,1,"° tilt"),`Accel X ${f(d.ax,2)} · Y ${f(d.ay,2)} · Z ${f(d.az,2)} g<br>Gyro X ${f(d.gx,1)} · Y ${f(d.gy,1)} · Z ${f(d.gz,1)} °/s<br>Vibration ${f(d.vibration,2," g")}`,!ok(d.tilt)||moved],
+    ["sm","Smoke sensor",d.smoke,!ok(d.smoke)?"Warming up":smoke?"⚠ Detected":"✓ Clear","Detect / clear only",!ok(d.smoke)||smoke],
+    ["lx","BH1750 · light",d.lux,ok(d.lux)?Math.round(d.lux).toLocaleString()+" lx":"–",ok(d.lux)?`About ${f(d.lux/FULL_SUN_LUX*100,0)} % of full sun`:"",!ok(d.lux)]];
+  $("sensors").innerHTML=cards.map(([k,name,x,val,note,alarm])=>{
+    const t=trend[k]||(trend[k]=[]); if(ok(x)) t.push(x); if(t.length>40) t.shift();
+    let pts="";
+    if(ok(x)){
+      const lo=Math.min(...t), span=Math.max(Math.max(...t)-lo,Math.abs(x)*.05,.05);
+      pts=t.map((y,n)=>`${n*200/39},${40-(y-lo)/span*36}`).join(" ");
+    }
+    return `<div class="card${alarm?" alarm":""}"><h3>${name}</h3><div class="val">${val}</div><div class="sub">${note}</div><svg class="spark" viewBox="0 0 200 44" preserveAspectRatio="none" aria-label="Recent trend"><polyline fill="none" stroke="var(--s1)" stroke-width="2" vector-effect="non-scaling-stroke" points="${pts}"/></svg></div>`;
+  }).join("");
+
+  const a=[], tips=[];
+  if(smoke){a.push(["bad","Smoke detected. Check the plant now."]); tips.push("Disconnect the panels safely and inspect the wiring.");}
+  if(hot){a.push(["bad","Panel is overheating."]); tips.push("Improve airflow behind the panels.");}
+  if(moved){a.push(["warn","Panel tilt or vibration is abnormal."]); tips.push("Check and tighten the mounting.");}
+  const bad=p.map((w,n)=>low(w)?n+1:0).filter(Boolean);
+  if(bad.length===3){a.push(["warn","All panels are below expected power."]); tips.push("Clean the panels, then check again.");}
+  else if(bad.length){a.push(["warn",`Panel ${bad.join(", ")} below expected power.`]); tips.push("Check for shade and loose connections.");}
+  d.problems.forEach(x=>a.push(["warn",esc(x)]));
+  if(d.problems.length) tips.push("Check the wiring of the sensors listed in Alerts.");
+  $("alerts").innerHTML=(a.length?a:[["good","No alerts."]]).map(x=>`<div style="color:var(--${x[0]})">${x[0]==="good"?"✓":"⚠"} ${x[1]}</div>`).join("");
+  $("tips").innerHTML=(tips.length?tips:["No action needed."]).map(t=>`<div>${t}</div>`).join("");
+  $("status").textContent=a.length?`⚠ ${a.length} alert${a.length>1?"s":""}`:"✓ No alerts";
+  $("status").style.color=a.length?"var(--warn)":"var(--good)";
+
+  log.push({time:new Date().toISOString(),...d,v:d.v.join(" "),i:d.i.join(" "),problems:'"'+d.problems.join("; ")+'"'});
+  if(log.length>1000) log.shift();
+  hist.push({pa,pe}); if(hist.length>60) hist.shift(); draw();
+}
+
+const X=n=>40+n*590/59;
+function draw(){
+  const max=Math.max(30,Math.ceil(Math.max(0,...hist.flatMap(h=>[h.pa||0,h.pe||0]))/10)*10);
+  const Y=w=>195-Math.max(0,w)/max*180;
+  let s="";
+  for(let g=0;g<=3;g++){const w=max*g/3;s+=`<line x1="40" x2="630" y1="${Y(w)}" y2="${Y(w)}" stroke="var(--line)"/><text x="34" y="${Y(w)+4}" text-anchor="end">${Math.round(w)}</text>`;}
+  s+=`<text x="630" y="214" text-anchor="end">latest →</text>`;
+  for(const [k,c] of [["pe","--s2"],["pa","--s1"]]){
+    let path="", pen="M";
+    hist.forEach((h,n)=>{ if(ok(h[k])){path+=`${pen}${X(n)},${Y(h[k])}`; pen="L";} else pen="M"; });
+    s+=`<path fill="none" stroke="var(${c})" stroke-width="2" d="${path}"/>`;
+  }
+  s+=`<line id="cross" y1="15" y2="195" stroke="var(--mut)" visibility="hidden"/>`;
+  $("chart").innerHTML=s;
+}
+$("chart").onpointermove=e=>{
+  const r=$("chart").getBoundingClientRect();
+  const n=Math.round(((e.clientX-r.left)/r.width*640-40)/590*59);
+  if(!hist[n])return;
+  $("cross").setAttribute("x1",X(n));$("cross").setAttribute("x2",X(n));$("cross").setAttribute("visibility","visible");
+  $("tip").textContent=`Actual ${f(hist[n].pa,1," W")} · Expected ${f(hist[n].pe,1," W")}`;
+};
+$("chart").onpointerleave=()=>{$("tip").textContent="";draw();};
+
+function connect(){
+  ip=$("ip").value.trim().replace(/^https?:\/\//,"").replace(/\/.*$/,"");
+  if(!ip) return blank("NOT CONNECTED","Enter the ESP32 address, then click Connect.");
+  try{localStorage.setItem("esp32",ip);}catch(e){}
+  gen++; fails=0; log=[]; busy=false;
+  blank("CONNECTING…","Connecting to the ESP32…"); step();
+}
+$("connect").onclick=connect;
+$("ip").onkeydown=e=>{if(e.key==="Enter")connect();};
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#tabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  document.querySelectorAll(".view").forEach(v=>{v.hidden=v.id!==b.dataset.v;});
+});
+$("pause").onclick=()=>{paused=!paused;$("pause").textContent=paused?"Resume":"Pause";$("pause").setAttribute("aria-pressed",paused);};
+$("csv").onclick=()=>{
+  if(!log.length) return alert("No readings yet");
+  const k=Object.keys(log[0]), a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([[k.join(","),...log.map(r=>k.map(x=>r[x]).join(","))].join("\n")],{type:"text/csv"}));
+  a.download="solar_readings.csv"; a.click();
+};
+$("home").onclick=()=>scrollTo({top:0});
+
+try{$("ip").value=localStorage.getItem("esp32")||"";}catch(e){}
+if($("ip").value) connect(); else blank("NOT CONNECTED","Enter the ESP32 address, then click Connect.");
+setInterval(step,2000);
+</script>
+
+<style id="skin">
+#dash{position:relative;isolation:isolate;max-width:1180px;--card:rgba(24,18,14,.62);--line:rgba(255,255,255,.13);--s1:#ffb020;--s2:#4aa8ff}
+body{background:#080605;overflow-x:hidden}
+#dash .card{border-radius:18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#dash button,#dash input{border-radius:999px;background:rgba(255,255,255,.06)}
+#dash button[aria-pressed=true],#dash #connect{background:linear-gradient(90deg,#ff7a18,#ffc043);color:#160b00;border-color:transparent;font-weight:600}
+#dash #nav{background:rgba(8,6,5,.85);border:1px solid var(--line);border-radius:999px;padding:7px 12px}
+#tabs button::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--dot,#ffb020);margin-right:7px}
+#tabs button:nth-child(2){--dot:#4aa8ff}#tabs button:nth-child(3){--dot:#5ddb6b}
+.backdrop{position:absolute;z-index:-1;left:50%;transform:translateX(-50%);top:150px;width:100vw;height:820px;overflow:hidden;pointer-events:none}
+.dome{position:absolute;left:50%;top:50px;width:1150px;height:1150px;margin-left:-575px;border-radius:50%;
+ background:repeating-linear-gradient(90deg,transparent 0 46px,rgba(255,190,90,.17) 46px 47px),repeating-linear-gradient(0deg,transparent 0 30px,rgba(255,190,90,.17) 30px 31px),radial-gradient(circle at 50% 0,#ffb347 0,#a8480c 12%,#3a1705 27%,#0c0705 45%);
+ box-shadow:0 -8px 70px 8px rgba(255,140,30,.55),inset 0 14px 50px rgba(255,215,140,.75)}
+.backdrop img{position:absolute;left:0;top:90px;width:100%;height:520px;object-fit:cover;opacity:.3;mix-blend-mode:screen;filter:grayscale(1) sepia(.7);-webkit-mask-image:radial-gradient(60% 55% at 50% 40%,#000,transparent);mask-image:radial-gradient(60% 55% at 50% 40%,#000,transparent)}
+.sky{position:relative;height:270px}
+.chip{position:absolute;display:flex;gap:8px;align-items:center;white-space:nowrap;font-size:13px;backdrop-filter:blur(10px);background:rgba(10,8,6,.66)!important;border:1px solid var(--line)}
+.chip b{color:#160b00;background:var(--c,#ffc043);border-radius:999px;padding:1px 9px;font-weight:600}
+.deck{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1.15fr);align-items:start}
+.deck>div{display:grid;gap:14px;min-width:0}
+#dash .kpi{background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;padding:4px 0;text-shadow:0 2px 12px #000}
+#dash .kpi.main .val{font-size:56px;font-weight:500;line-height:1.1}
+.bars{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.track{height:10px;border-radius:9px;background:rgba(255,255,255,.12);margin:8px 0;overflow:hidden}.track i{display:block;height:100%;border-radius:9px;background:var(--c)}
+@media(max-width:900px){.deck{grid-template-columns:minmax(0,1fr)}.sky{height:auto;display:flex;flex-wrap:wrap;gap:8px}.chip{position:static}#dash #nav{border-radius:18px}}
+</style>
+<script>
+(()=>{
+const q=s=>document.querySelector(s), el=(cls,html="")=>{const e=document.createElement("div");e.className=cls;e.innerHTML=html;return e;};
+const dash=q("#dash"), ov=q("#overview"), nav=q("#nav");
+dash.prepend(el("backdrop",'<div class="dome"></div><img alt="" onerror="this.remove()" src="https://commons.wikimedia.org/wiki/Special:FilePath/Solarpark_Anzing,_Panels.jpg?width=1600">'));
+nav.parentNode.insertBefore(nav,q("#home").closest(".row").nextElementSibling);
+
+// Rearrange the existing overview cards (ids stay the same, so live updates keep working)
+const kpiGrid=ov.querySelector(".grid"), kpis=[...kpiGrid.children];
+const alerts=q("#alerts").parentNode, tips=q("#tips").parentNode, chart=q("#chart").parentNode;
+const sky=el("sky"), deck=el("deck"), left=el(""), mid=el(""), right=el(""), bars=el("bars");
+kpis.forEach((k,n)=>{k.classList.add("kpi");if(!n)k.classList.add("main");left.appendChild(k);});
+mid.appendChild(chart); right.append(alerts,tips); deck.append(left,mid,right);
+ov.append(sky,deck,bars); kpiGrid.remove();
+
+// Floating sensor tags: [label, sensor card title, left %, top px, colour]
+const TAGS=[["Light","BH1750",12,120,"#ffd34d"],["Panel temp","DS18B20",27,45,"#ff8a3d"],["Air","DHT22",47,8,"#6cc4ff"],["Tilt","MPU6050",65,50,"#c59bff"],["Smoke","Smoke sensor",78,135,"#5ddb6b"],["Twin","",44,150,"#ffc043"]];
+const chips=TAGS.map(([name,key,x,y,c])=>{
+  const b=document.createElement("button");b.className="chip";b.style.cssText=`left:${x}%;top:${y}px;--c:${c}`;
+  b.onclick=()=>q(`[data-v=${key?"sensorsview":"panelsview"}]`).click();
+  sky.appendChild(b);return b;
+});
+
+function update(){
+  const cards=[...document.querySelectorAll("#sensors .card")];
+  TAGS.forEach(([name,key],n)=>{
+    const card=key&&cards.find(c=>c.querySelector("h3")?.textContent.includes(key));
+    const val=key?card?.querySelector(".val").textContent:q("#pr").textContent;
+    chips[n].innerHTML=`${name} <b>${val||"–"}</b>`;
+  });
+  const rows=[...document.querySelectorAll("#panels tr")].map(r=>[...r.cells].map(c=>c.textContent));
+  const lux=cards.find(c=>c.textContent.includes("BH1750"))?.querySelector(".sub").textContent.match(/\d+/);
+  const items=[0,1,2].map(n=>{const r=rows[n],w=parseFloat(r?.[3]),e=parseFloat(r?.[4]);
+    return [`Panel ${n+1}`,isFinite(w)?w.toFixed(1)+" W":"–",isFinite(w/e)?w/e*100:0,["#ff8a3d","#ffc043","#5ddb6b"][n],r?.[5]||"No reading"];});
+  items.push(["Sunlight",lux?lux[0]+" %":"–",lux?+lux[0]:0,"#4aa8ff","of full sun"]);
+  bars.innerHTML=items.map(([t,v,pc,c,note])=>`<div class="card"><div class="lab">${t} · ${note}</div><div class="track"><i style="width:${Math.min(100,pc)}%;--c:${c}"></i></div><div class="val">${v}</div></div>`).join("");
+}
+new MutationObserver(update).observe(q("#sensors"),{childList:true});
+update();
+})();
+</script>
+<style id="scrollskin">
+html{scroll-behavior:smooth}
+#intro{cursor:default;background:#080605;padding-bottom:120px}
+#intro .idome{position:absolute;left:50%;bottom:0;width:150vmax;height:150vmax;margin-left:-75vmax;border-radius:50%;transform:translateY(calc(100% - 32vh - var(--p,0)*18vh));
+ background:repeating-linear-gradient(90deg,transparent 0 46px,rgba(255,190,90,.17) 46px 47px),repeating-linear-gradient(0deg,transparent 0 30px,rgba(255,190,90,.17) 30px 31px),radial-gradient(circle at 50% 0,#ffb347 0,#a8480c 9%,#3a1705 20%,#0c0705 36%);
+ box-shadow:0 -10px 80px 8px rgba(255,140,30,.55),inset 0 14px 50px rgba(255,215,140,.75)}
+#intro .photo{filter:grayscale(1) sepia(.7) brightness(.6);opacity:.55;mix-blend-mode:screen}
+#intro .deco{stroke:#ffc043;border-radius:18px;opacity:.6}
+#intro .title,#intro .tag{transform:translateY(calc(var(--p,0)*-60px));opacity:calc(1 - var(--p,0)*1.1)}
+#intro .title .big{background:linear-gradient(180deg,#fff 35%,#ffc043);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+#intro .tag small{color:#ffc043}
+.hint{position:absolute;bottom:42px;left:0;right:0;font-size:13px;letter-spacing:.3em;color:#fff;text-shadow:0 0 8px #000}
+.hint i{display:block;font-style:normal;font-size:24px;animation:bob 1.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(8px)}}
+#dash{min-height:100vh;padding-top:32px}
+#intro{position:fixed;inset:0;min-height:0;height:100vh;height:100dvh;z-index:10;touch-action:none;transition:transform .8s ease,opacity .8s ease,visibility 0s}
+body:not(.in-dash){overflow:hidden}
+body.in-dash #intro{transform:translateY(-100%);opacity:0;visibility:hidden;transition:transform .8s ease,opacity .8s ease,visibility 0s .8s}
+body.in-dash #intro{--p:1}
+.hint{cursor:pointer}
+body{overscroll-behavior-y:none}
+@media(max-height:620px){#intro .deco{display:none}#intro{padding:20px 16px 70px}#intro .title span{font-size:min(8vw,9vh)}#intro .title .big{font-size:min(19vw,24vh)}}
+@media(prefers-reduced-motion:reduce){.hint i{animation:none}#intro,body.in-dash #intro{transition:none}}
+</style>
+<script>
+(()=>{
+const intro=document.getElementById("intro"), dash=document.getElementById("dash");
+const dome=document.createElement("div");dome.className="idome";intro.prepend(dome);
+const hint=document.createElement("div");hint.className="hint";hint.innerHTML="SCROLL TO DASHBOARD<i>↓</i>";
+hint.tabIndex=0;hint.setAttribute("role","button");intro.appendChild(hint);
+let shown=false, until=0, lastWheel=0, fresh=true, startY=null, startTop=false, restY=0;
+addEventListener("scroll",()=>{restY=scrollY;},{passive:true});
+function go(toDash){
+  if(toDash===shown||Date.now()<until)return;
+  shown=toDash;until=Date.now()+850;
+  scrollTo(0,0);
+  document.body.classList.toggle("in-dash",toDash);
+  dash.inert=!toDash;intro.inert=toDash;
+}
+dash.inert=true;
+// Only a new wheel gesture switches pages, so trackpad momentum does not skip past
+addEventListener("wheel",e=>{
+  const now=Date.now(); if(now-lastWheel>200) fresh=true; lastWheel=now;
+  if(!fresh||e.ctrlKey||Math.abs(e.deltaY)<4)return;
+  if(!shown&&e.deltaY>0){fresh=false;go(true);}
+  else if(shown&&e.deltaY<0&&restY<=0){fresh=false;go(false);}
+  else fresh=false;
+},{passive:true});
+addEventListener("touchstart",e=>{startY=e.touches[0].clientY;startTop=scrollY<=0;},{passive:true});
+addEventListener("touchend",e=>{
+  if(startY===null)return; const d=startY-e.changedTouches[0].clientY; startY=null;
+  if(!shown&&d>50)go(true); else if(shown&&startTop&&d<-70)go(false);
+},{passive:true});
+addEventListener("keydown",e=>{
+  if(e.target.closest("input"))return;
+  if(!shown&&(["ArrowDown","PageDown"," "].includes(e.key)||(e.key==="Enter"&&e.target===hint))){e.preventDefault();go(true);}
+  else if(shown&&scrollY<=0&&["ArrowUp","PageUp","Home"].includes(e.key))go(false);
+});
+hint.onclick=()=>go(true);
+document.getElementById("home").onclick=()=>go(false);
+})();
+</script>
+
+</body></html>
